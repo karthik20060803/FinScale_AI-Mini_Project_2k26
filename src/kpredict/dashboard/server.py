@@ -12,7 +12,7 @@ from typing import Any
 import pandas as pd
 import yaml
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -75,6 +75,15 @@ def _safe_read_csv(path: Path) -> list[dict[str, Any]]:
 def index() -> str:
     html_path = STATIC_DIR / "index.html"
     return html_path.read_text(encoding="utf-8")
+
+
+@app.get("/finscale-mark.svg")
+@app.get("/favicon.ico")
+def finscale_logo_svg() -> Response:
+    svg_path = STATIC_DIR / "finscale-mark.svg"
+    if not svg_path.exists():
+        raise HTTPException(status_code=404, detail="Logo not found")
+    return Response(content=svg_path.read_text(encoding="utf-8"), media_type="image/svg+xml")
 
 
 @app.get("/api/overview")

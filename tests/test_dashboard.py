@@ -22,6 +22,7 @@ from kpredict.dashboard.server import (
 def test_dashboard_html_renders_finai():
     html = index()
     assert "FINAI" in html
+    assert "finscale-mark.svg" in html
     assert "User Planner" in html
     assert "Admin Console" in html
     assert "toggleTheme" in html
