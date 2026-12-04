@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FINAI — Predictive Kubernetes Autoscaling</title>
+  <style>
+    :root, [data-theme="light"] {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --surface-alt: #f0eee7;
+      --border: #e3dfd4;
+      --border-strong: #cbc6b8;
+      --ink: #17191e;
+      --muted: #626975;
+      --brand: #0f766e;
+      --brand-hover: #0b5c56;
+      --brand-soft: #e7f5f3;
+      --brand-border: #b4ded9;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --red: #b91c1c;
+      --red-soft: #fee2e2;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --slate: #334155;
+      --grid-line: #e3dfd4;
+      --shadow: 0 1px 3px rgba(18, 22, 28, 0.05), 0 6px 18px rgba(18, 22, 28, 0.03);
+      --tooltip-bg: #17191e;
+      --tooltip-ink: #ffffff;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c1016;
+      --surface: #151b23;
+      --surface-alt: #1d2530;
+      --border: #2a3342;
+      --border-strong: #3b475a;
+      --ink: #eef2f6;
+      --muted: #94a3b8;
+      --brand: #2dd4bf;
+      --brand-hover: #14b8a6;
+      --brand-soft: rgba(45, 212, 191, 0.12);
+      --brand-border: rgba(45, 212, 191, 0.35);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.14);
+      --slate: #cbd5e1;
+      --grid-line: #27313f;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.38);
+      --tooltip-bg: #eef2f6;
+      --tooltip-ink: #0c1016;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .header-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .logo-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+    [data-theme="dark"] .logo-mark { color: #0a1416; }
+    .brand h1 { margin: 0; font-size: 1.12rem; font-weight: 800; letter-spacing: 0.04em; }
+    .brand small { display: block; color: var(--muted); font-size: 0.75rem; }
+
+    .role-switch {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .role-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 7px 16px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .role-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    .header-right { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--green); }
+    .dot.err { background: var(--red); }
+
+    /* Layout */
+    main { max-width: 1260px; margin: 0 auto; padding: 22px 24px 64px; }
+    .role-view { display: none; }
+    .role-view.active { display: block; }
+    .sub-panel { display: none; }
+    .sub-panel.active { display: block; }
+
+    .sub-tabs { display: inline-flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+    .sub-tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sub-tab.active { background: var(--brand); border-color: var(--brand); color: #ffffff; }
+    [data-theme="dark"] .sub-tab.active { color: #0a1416; }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 17px;
+      box-shadow: var(--shadow);
+    }
+    .kpi .k-label { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .k-val { font-size: 1.48rem; font-weight: 800; margin-top: 3px; }
+    .kpi .k-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; margin-bottom: 18px; }
+    .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 960px) { .grid-2, .grid-equal { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .grid-2 .card, .grid-equal .card { margin-bottom: 0; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card h2 { margin: 0; font-size: 1.02rem; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 0.83rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; }
+
+    /* Answer Callout in User View */
+    .verdict-card {
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .verdict-num { font-size: 2rem; font-weight: 800; color: var(--brand); line-height: 1.1; }
+
+    /* Controls */
+    button, select, input[type="number"] {
+      font-family: inherit;
+      font-size: 0.84rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 7px 12px;
+      transition: all 0.14s ease;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover:not(:disabled) { background: var(--surface-alt); }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    button.primary { background: var(--brand); border-color: var(--brand); color: #ffffff; }
+    button.primary:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }
+    [data-theme="dark"] button.primary { color: #0a1416; }
+
+    button.pill-btn { border-radius: 999px; padding: 5px 12px; font-size: 0.76rem; }
+    button.pill-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+    /* Pod Cards */
+    .pod-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .pod-card {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+    .pod-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.82rem; }
+    .pod-meta { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+    .meter { height: 6px; background: var(--border); border-radius: 99px; margin-top: 8px; overflow: hidden; }
+    .meter-fill { height: 100%; background: var(--brand); border-radius: 99px; transition: width 0.25s ease; }
+
+    /* Admin Quick Controls & Sliders */
+    .quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      background: var(--surface-alt);
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .slider-item label strong { color: var(--ink); }
+    input[type="range"] { width: 100%; accent-color: var(--brand); cursor: pointer; }
+
+    .formula-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; background: var(--surface); }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th {
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    th.sortable { cursor: pointer; }
+    th.sortable:hover { color: var(--ink); }
+    tbody tr:hover { background: var(--surface-alt); }
+    tr.clickable-row { cursor: pointer; }
+    tr.clickable-row.selected-row { background: var(--brand-soft); }
+
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; }
+    .b-applied { background: var(--green-soft); color: var(--green); }
+    .b-dry { background: var(--brand-soft); color: var(--brand); }
+    .b-held { background: var(--amber-soft); color: var(--amber); }
+    .b-blocked { background: var(--red-soft); color: var(--red); }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 12px;
+      background: var(--surface-alt);
+      padding: 24px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.dragover { border-color: var(--brand); background: var(--brand-soft); }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .field label { display: block; font-size: 0.77rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; }
+    .err-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--red-soft);
+      color: var(--red);
+      font-size: 0.82rem;
+      display: none;
+    }
+
+    /* Charts */
+    .chart-wrap { position: relative; width: 100%; }
+    svg { width: 100%; height: 290px; display: block; }
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      display: none;
+      background: var(--tooltip-bg);
+      color: var(--tooltip-ink);
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      z-index: 10;
+      white-space: nowrap;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 14px; height: 3px; display: inline-block; border-radius: 2px; }
+    .fig-frame { background: #ffffff; border-radius: 10px; padding: 8px; border: 1px solid var(--border); }
+    img.report-fig { width: 100%; border-radius: 6px; display: block; }
+    .notice-box { margin-top: 10px; font-size: 0.81rem; padding: 9px 12px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo-mark">FN</div>
+        <div>
+          <h1>FINAI</h1>
+          <small>Predictive Pod Sizing &amp; Cluster Control</small>
+        </div>
+      </div>
+
+      <div class="role-switch" role="tablist" aria-label="Workspace View">
+        <button class="role-btn active" id="btn-role-user" onclick="switchRole('user')">User Planner</button>
+        <button class="role-btn" id="btn-role-admin" onclick="switchRole('admin')">Admin Console</button>
+      </div>
+
+      <div class="header-right">
+        <span class="status-chip"><span id="k8s-dot" class="dot"></span><span id="k8s-status">Checking cluster...</span></span>
+        <button onclick="toggleTheme()" id="theme-btn">Dark Mode</button>
+        <button onclick="refreshAll()">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== USER PLANNER ===================== -->
+    <section id="role-user" class="role-view active">
+      <div class="card-head" style="margin-bottom:14px;">
+        <div>
+          <h2 style="font-size:1.25rem;margin:0;">Capacity Planner</h2>
+          <div class="muted">Upload your traffic history to forecast the next 15 minutes and find out exactly how many pods your website needs.</div>
+        </div>
+        <div class="sub-tabs" style="margin-bottom:0;">
+          <button class="sub-tab active" onclick="switchUserTab('upload', this)">Plan From CSV Upload</button>
+          <button class="sub-tab" onclick="switchUserTab('explorer', this)">Alibaba 2021 Trace Explorer</button>
+        </div>
+      </div>
+
+      <!-- User Sub-Tab 1: Friendly CSV Uploader & Calculator -->
+      <div id="user-tab-upload" class="sub-panel active">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>1. Choose Traffic File</h2>
+              <div class="muted">Accepts <span class="mono">time, rps</span> (1 website) or <span class="mono">timestamp, service_id, qps</span> (multiple services).</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a href="/api/sample-upload-csv" download="sample_traffic.csv" style="text-decoration:none;"><button type="button">Download Sample CSV</button></a>
+              <button type="button" class="primary" onclick="runSampleUploadDemo()">Try Sample E-Commerce Demo</button>
+            </div>
+          </div>
+
+          <div class="dropzone" id="csv-dropzone" onclick="document.getElementById('csv-file-input').click()">
+            <input type="file" id="csv-file-input" accept=".csv,text/csv" style="display:none" onchange="handleFileSelect(this.files[0])" />
+            <div style="font-weight:700;font-size:0.95rem;" id="dropzone-title">Click to choose a CSV file, or drag &amp; drop it here</div>
+            <div class="muted" id="dropzone-sub" style="margin-top:4px;">We clean the timestamps, forecast +15 minutes ahead, and size pods automatically (no cap limit unless you set one).</div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="up-cap">Requests 1 Pod Handles (RPS)</label>
+              <input type="number" id="up-cap" min="1" step="5" value="70" />
+            </div>
+            <div class="field">
+              <label for="up-margin">Extra Safety Buffer</label>
+              <select id="up-margin">
+                <option value="0">0% (Exact Fit)</option>
+                <option value="10">10% (Tight)</option>
+                <option value="20" selected>20% (Recommended)</option>
+                <option value="35">35% (High Surge)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="up-quantile">Prediction Mode</label>
+              <select id="up-quantile">
+                <option value="q90" selected>Spike-Safe (P90)</option>
+                <option value="q50">Average Cost (P50)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="up-rmax">Pod Ceiling (0 = Unlimited)</label>
+              <input type="number" id="up-rmax" min="0" max="5000" value="0" placeholder="Unlimited" />
+            </div>
+            <div class="field" style="display:flex;align-items:flex-end;">
+              <button class="primary" style="width:100%;" id="btn-analyze-upload" onclick="analyzeUploadedCsv()">Calculate Pod Requirements</button>
+            </div>
+          </div>
+
+          <div class="err-banner" id="upload-error"></div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="upload-results" style="display:none;">
+          <div class="verdict-card">
+            <div>
+              <div class="muted" id="up-verdict-title" style="font-weight:700;text-transform:uppercase;font-size:0.74rem;letter-spacing:0.04em;">Recommendation</div>
+              <div class="verdict-num" id="up-verdict-pods">- Pods Needed</div>
+              <div class="muted" id="up-verdict-line" style="margin-top:4px;color:var(--ink);"></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="primary" onclick="applySelectedUploadToCluster()" id="btn-apply-upload-k8s">Scale Live Cluster to This</button>
+              <button type="button" onclick="switchRole('admin')">Open Admin Console</button>
+            </div>
+          </div>
+          <div class="notice-box" id="upload-scale-notice" style="margin-bottom:16px;"></div>
+
+          <section class="kpi-strip">
+            <div class="kpi"><div class="k-label">Services Checked</div><div class="k-val" id="up-kpi-svcs">-</div><div class="k-sub" id="up-kpi-file">-</div></div>
+            <div class="kpi"><div class="k-label">Total Pods Across All</div><div class="k-val" id="up-kpi-pods">-</div><div class="k-sub" id="up-kpi-saved">-</div></div>
+            <div class="kpi"><div class="k-label">Forecasting Engine</div><div class="k-val" id="up-kpi-model">-</div><div class="k-sub" id="up-kpi-wape">-</div></div>
+            <div class="kpi"><div class="k-label">Sizing Policy</div><div class="k-val" id="up-kpi-rule">-</div><div class="k-sub" id="up-kpi-bounds">-</div></div>
+          </section>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Per-Service Breakdown</h2>
+                  <span class="muted">Click any service to update the chart &amp; summary</span>
+                </div>
+              </div>
+              <div class="table-wrap" style="max-height:330px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Service</th><th>Pattern</th><th>Current RPS</th><th>Next 15m Peak</th>
+                      <th>Pods Needed</th><th>Vs Static Peak</th>
+                    </tr>
+                  </thead>
+                  <tbody id="upload-services-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 id="up-chart-title">Traffic History &amp; Next 15m Prediction</h2>
+                  <div class="muted" id="up-chart-meta">Hover future points for RPS and exact pod count.</div>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <div class="chart-tooltip" id="up-chart-tooltip"></div>
+                <svg id="upload-svg" viewBox="0 0 960 290" preserveAspectRatio="none"></svg>
+              </div>
+              <div class="legend">
+                <span><i class="swatch" style="background:var(--brand);"></i> Past Traffic</span>
+                <span><i class="swatch" style="background:var(--brand);height:10px;opacity:0.22;"></i> P10–P90 Range</span>
+                <span><i class="swatch" style="background:var(--slate);"></i> Median Forecast</span>
+                <span><i class="swatch" style="background:var(--amber);"></i> Peak-Safe Forecast (Used for Pods)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Sub-Tab 2: Alibaba Trace Explorer -->
+      <div id="user-tab-explorer" class="sub-panel">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Alibaba 2021 Historical Trace Explorer</h2>
+              <div class="muted" id="forecast-meta">Inspect how our trained models predict traffic 15 minutes ahead across 245 real microservices.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <div id="svc-class-pills" style="display:flex;gap:4px;flex-wrap:wrap;">
+                <button class="pill-btn active" onclick="filterServices('ALL', this)">All</button>
+                <button class="pill-btn" onclick="filterServices('Bursty', this)">Bursty</button>
+                <button class="pill-btn" onclick="filterServices('Variable', this)">Variable</button>
+                <button class="pill-btn" onclick="filterServices('Intermittent', this)">Intermittent</button>
+                <button class="pill-btn" onclick="filterServices('Stable', this)">Stable</button>
+              </div>
+              <select id="svc-select" onchange="loadForecastSeries()"></select>
+              <select id="model-select" onchange="loadForecastSeries()"></select>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <div class="chart-tooltip" id="chart-tooltip"></div>
+            <svg id="forecast-svg" viewBox="0 0 960 290" preserveAspectRatio="none"></svg>
+          </div>
+
+          <div class="legend">
+            <span><i class="swatch" style="background:var(--brand);height:10px;opacity:0.22;"></i> P10–P90 Uncertainty Band</span>
+            <span><i class="swatch" style="background:var(--slate);"></i> Median Prediction (P50)</span>
+            <span><i class="swatch" style="background:var(--amber);"></i> Peak-Safe Target (P90)</span>
+            <span><i class="swatch" style="background:var(--brand);"></i> Actual Alibaba Traffic</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ADMIN CONSOLE ===================== -->
+    <section id="role-admin" class="role-view">
+      <div class="card-head" style="margin-bottom:14px;">
+        <div>
+          <h2 style="font-size:1.25rem;margin:0;">Admin Operations Console</h2>
+          <div class="muted">Monitor live Kubernetes pods, scale cluster capacity immediately or via forecast, and review HPA benchmarks.</div>
+        </div>
+        <div class="sub-tabs" style="margin-bottom:0;">
+          <button class="sub-tab active" onclick="switchAdminTab('cluster', this)">Cluster &amp; Live Scaling</button>
+          <button class="sub-tab" onclick="switchAdminTab('benchmarks', this)">Model &amp; HPA Benchmarks</button>
+        </div>
+      </div>
+
+      <section class="kpi-strip">
+        <div class="kpi"><div class="k-label">Running Pods</div><div class="k-val" id="kpi-pods">-</div><div class="k-sub" id="kpi-mode">-</div></div>
+        <div class="kpi"><div class="k-label">Serving Capacity Now</div><div class="k-val" id="kpi-total-cap">-</div><div class="k-sub" id="kpi-cap-sub">70 RPS per pod</div></div>
+        <div class="kpi"><div class="k-label">Policy Ceiling</div><div class="k-val" id="kpi-bounds">-</div><div class="k-sub" id="kpi-margin">-</div></div>
+        <div class="kpi"><div class="k-label">Best Model Error</div><div class="k-val" id="kpi-wape">-</div><div class="k-sub" id="kpi-model">-</div></div>
+      </section>
+
+      <!-- Admin Sub-Tab 1: Live Cluster Operations -->
+      <div id="admin-tab-cluster" class="sub-panel active">
+        <div class="grid-2">
+          <!-- Left: Live Pods & Direct Scaling -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Live Kubernetes Cluster (kind)</h2>
+                <span class="muted" id="k8s-updated">Checking...</span>
+              </div>
+              <button onclick="pingDemoApp()">Test App (/work)</button>
+            </div>
+
+            <div class="quick-bar">
+              <span class="muted" style="font-weight:600;">Quick Scale:</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button onclick="stepClusterPods(-1)">-1 Pod</button>
+                <button onclick="stepClusterPods(1)">+1 Pod</button>
+                <input type="number" id="admin-custom-pods" min="1" max="100" value="3" style="width:72px;" />
+                <button class="primary" onclick="applyCustomPodCount()">Set Pods</button>
+                <button onclick="resetPodsToOne()">Reset (1)</button>
+              </div>
+            </div>
+
+            <div class="pod-grid" id="pod-grid"></div>
+            <div class="notice-box" id="ping-result"></div>
+          </div>
+
+          <!-- Right: Forecast-Driven Autoscale & Activity Log -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Predictive Autoscale Controller</h2>
+                <span class="muted">Scale Kubernetes automatically from a workload trace or uploaded CSV</span>
+              </div>
+            </div>
+
+            <div class="slider-grid">
+              <div class="slider-item">
+                <label>Workload Source</label>
+                <select id="sandbox-svc" style="width:100%;" onchange="updateSandboxPreview()"></select>
+              </div>
+              <div class="slider-item">
+                <label>Pod Capacity c <strong id="lbl-cap">70 RPS</strong></label>
+                <input type="range" id="rng-cap" min="20" max="150" step="5" value="70" oninput="updateSandboxPreview()" />
+              </div>
+              <div class="slider-item">
+                <label>Safety Buffer <strong id="lbl-margin">20%</strong></label>
+                <input type="range" id="rng-margin" min="0" max="40" step="5" value="20" oninput="updateSandboxPreview()" />
+              </div>
+              <div class="slider-item">
+                <label>Max Allowed Pods</label>
+                <input type="number" id="admin-rmax" min="1" max="100" value="100" style="width:100%;" onchange="updateSandboxPreview()" />
+              </div>
+            </div>
+
+            <div class="formula-banner" id="formula-preview">
+              <span>Sizing: <span class="mono">ceil(Q90 &times; 1.20 / 70)</span> &bull; Cap: 100 pods</span>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="primary" id="btn-autoscale" onclick="autoscaleCluster()">Autoscale Live Pods</button>
+                <button onclick="runDryRun()">Preview Only</button>
+              </div>
+            </div>
+
+            <div id="dryrun-banner" class="notice-box" style="display:block;margin-bottom:12px;">
+              Ready — click <strong>Autoscale Live Pods</strong> to scale Docker/Kubernetes pods, or use <strong>Quick Scale</strong> on the left.
+            </div>
+
+            <div class="card-head" style="margin-bottom:8px;">
+              <strong style="font-size:0.86rem;">Scaling Activity Log</strong>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;" id="dec-filters">
+                <button class="pill-btn active" onclick="setDecisionFilter('FRESH', this)">Live &amp; Previews</button>
+                <button class="pill-btn" onclick="setDecisionFilter('applied', this)">Scaled</button>
+                <button class="pill-btn" onclick="setDecisionFilter('dry_run', this)">Preview</button>
+                <button class="pill-btn" onclick="setDecisionFilter('ALL', this)">All (incl. Stale)</button>
+              </div>
+            </div>
+
+            <div class="table-wrap" style="max-height:230px;">
+              <table>
+                <thead>
+                  <tr><th>Time (UTC)</th><th>Pods Change</th><th>Action</th><th>Reason</th><th>Cap / Buffer</th></tr>
+                </thead>
+                <tbody id="decisions-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Sub-Tab 2: Benchmarks -->
+      <div id="admin-tab-benchmarks" class="sub-panel">
+        <div class="grid-equal">
+          <div class="card">
+            <div class="card-head">
+              <h2>Forecast Accuracy Leaderboard</h2>
+              <span class="muted">Click headers to sort</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="sortable" onclick="sortLeaderboard('model_name')">Model</th>
+                    <th class="sortable" onclick="sortLeaderboard('horizon_minutes')">Horizon</th>
+                    <th class="sortable" onclick="sortLeaderboard('mae')">MAE</th>
+                    <th class="sortable" onclick="sortLeaderboard('wape')">WAPE</th>
+                    <th class="sortable" onclick="sortLeaderboard('peak_under_p50')">Peak Under (P50 / P90)</th>
+                    <th class="sortable" onclick="sortLeaderboard('pinball_loss')">Pinball</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboard-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Cost vs. SLO Risk Tradeoff</h2>
+              <span class="muted">Bottom-left = lowest cost &amp; fewest overloads</span>
+            </div>
+            <div class="fig-frame">
+              <img class="report-fig" src="/figures/control_tradeoff.png" alt="Control tradeoff plot" onerror="this.parentElement.style.display='none'" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Autoscaling Benchmark (Reactive HPA vs. FINAI vs. Oracle)</h2>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="muted">Traffic Pattern:</span>
+              <select id="class-filter" onchange="renderControlTable()">
+                <option value="Bursty">Bursty</option>
+                <option value="Variable">Variable</option>
+                <option value="Intermittent">Intermittent</option>
+                <option value="Stable">Stable</option>
+                <option value="ALL">All Patterns</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pattern</th><th>System</th><th>Under-Provisioned (min)</th><th>Pod-Minutes (Cost)</th>
+                  <th>Over-Provisioned (RPS)</th><th>Scaling Events</th><th>Reversals</th>
+                </tr>
+              </thead>
+              <tbody id="control-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let overviewCache = null;
+    let servicesCache = [];
+    let decisionsCache = [];
+    let currentClusterReplicas = 1;
+    let currentClusterCap = 70;
+    let decisionFilter = "FRESH";
+    let lbSortKey = "wape";
+    let lbSortAsc = true;
+    let currentForecastPts = [];
+    let uploadedCsvText = "";
+    let uploadedFilename = "";
+    let uploadAnalysisCache = null;
+    let selectedUploadSvcIdx = 0;
+
+    // --- Theme ---
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("finai-theme", theme);
+      const btn = document.getElementById("theme-btn");
+      if (btn) btn.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+      if (currentForecastPts.length) drawForecastSvg(currentForecastPts);
+      if (uploadAnalysisCache) renderUploadChart();
+    }
+    function toggleTheme() {
+      const curr = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(curr === "dark" ? "light" : "dark");
+    }
+    (function initTheme() {
+      applyTheme(localStorage.getItem("finai-theme") || "light");
+    })();
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // --- Navigation ---
+    function switchRole(role) {
+      document.querySelectorAll(".role-view").forEach(v => v.classList.remove("active"));
+      document.getElementById("role-" + role).classList.add("active");
+      document.getElementById("btn-role-user").classList.toggle("active", role === "user");
+      document.getElementById("btn-role-admin").classList.toggle("active", role === "admin");
+      if (role === "admin") refreshAll();
+    }
+    function switchUserTab(name, btn) {
+      document.querySelectorAll("#role-user .sub-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll("#role-user .sub-tab").forEach(b => b.classList.remove("active"));
+      document.getElementById("user-tab-" + name).classList.add("active");
+      btn.classList.add("active");
+      if (name === "explorer") loadForecastSeries();
+    }
+    function switchAdminTab(name, btn) {
+      document.querySelectorAll("#role-admin .sub-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll("#role-admin .sub-tab").forEach(b => b.classList.remove("active"));
+      document.getElementById("admin-tab-" + name).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function statusMeta(status, reason) {
+      if (status === "applied") return { cls: "b-applied", label: "Scaled" };
+      if (status === "dry_run") return { cls: "b-dry", label: "Preview" };
+      if (status === "blocked") return { cls: "b-blocked", label: "Blocked" };
+      return { cls: "b-held", label: reason === "STALE_FORECAST" ? "Held (Old Data)" : "Held" };
+    }
+    function friendlyReason(reason) {
+      const map = {
+        OK: "Matched forecast",
+        USER_APPLIED: "Applied by user",
+        RESET_BASELINE: "Reset to 1 pod",
+        STALE_FORECAST: "Forecast expired (>15m)",
+        COOLDOWN: "Cooldown wait",
+        HYSTERESIS: "Scale-down guard",
+        HPA_ACTIVE: "HPA conflict",
+        CLIPPED_MAX: "Hit pod limit",
+      };
+      return map[reason] || reason;
+    }
+    function friendlySvcLabel(s, idx) {
+      return `${s.workload_class} #${idx + 1} — ${Math.round(Number(s.mean_qps || 0)).toLocaleString()} avg RPS`;
+    }
+    function shortSvc(id) {
+      return id && id.length > 18 ? id.slice(0, 12) + "..." : (id || "-");
+    }
+
+    // --- Overview & Benchmarks ---
+    async function loadOverview() {
+      const res = await fetch("/api/overview");
+      overviewCache = await res.json();
+      const p = overviewCache.policy || {};
+      currentClusterCap = Number(p.capacity_rps_per_pod || 70);
+
+      document.getElementById("kpi-bounds").textContent = `${p.r_min ?? 1} – ${p.r_max ?? 100} Pods`;
+      document.getElementById("kpi-margin").textContent = `Buffer ${Math.round((p.margin || 0) * 100)}% | ${String(p.quantile || "q90").toUpperCase()}`;
+      document.getElementById("kpi-cap-sub").textContent = `${currentClusterCap} RPS per pod`;
+
+      const lb = overviewCache.forecast_leaderboard || [];
+      if (lb.length) {
+        document.getElementById("kpi-wape").textContent = `${lb[0].wape} WAPE`;
+        document.getElementById("kpi-model").textContent = `${lb[0].model_name} (${lb[0].horizon_minutes}m ahead)`;
+      }
+      renderLeaderboard();
+      renderControlTable();
+    }
+
+    function sortLeaderboard(key) {
+      if (lbSortKey === key) lbSortAsc = !lbSortAsc;
+      else { lbSortKey = key; lbSortAsc = true; }
+      renderLeaderboard();
+    }
+    function renderLeaderboard() {
+      if (!overviewCache) return;
+      const lb = [...(overviewCache.forecast_leaderboard || [])].sort((a, b) => {
+        const va = a[lbSortKey], vb = b[lbSortKey];
+        if (typeof va === "string") return lbSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        return lbSortAsc ? Number(va) - Number(vb) : Number(vb) - Number(va);
+      });
+      document.getElementById("leaderboard-body").innerHTML = lb.map(r => `
+        <tr>
+          <td><strong>${r.model_name}</strong></td>
+          <td>${r.horizon_minutes}m</td>
+          <td>${Number(r.mae).toFixed(2)}</td>
+          <td>${Number(r.wape).toFixed(4)}</td>
+          <td>${Number(r.peak_under_p50).toFixed(1)} / ${Number(r.peak_under_p90).toFixed(1)}</td>
+          <td>${Number(r.pinball_loss).toFixed(2)}</td>
+        </tr>
+      `).join("");
+    }
+    function renderControlTable() {
+      if (!overviewCache) return;
+      const cls = document.getElementById("class-filter").value;
+      const rows = (overviewCache.control_summary || []).filter(r => cls === "ALL" || r.workload_class === cls);
+      document.getElementById("control-body").innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.workload_class}</td>
+          <td><strong>${r.system}</strong></td>
+          <td>${r.under_provisioned_minutes}</td>
+          <td>${r.replica_minutes}</td>
+          <td>${r.over_provisioned_capacity_rps}</td>
+          <td>${r.scaling_events}</td>
+          <td>${r.scaling_reversals}</td>
+        </tr>
+      `).join("");
+    }
+
+    // --- Live Cluster & Admin Controls ---
+    async function loadK8s() {
+      const res = await fetch("/api/k8s");
+      const data = await res.json();
+      const dot = document.getElementById("k8s-dot");
+      const statusEl = document.getElementById("k8s-status");
+      document.getElementById("k8s-updated").textContent = "Updated " + new Date().toLocaleTimeString();
+
+      if (!data.connected) {
+        dot.className = "dot err";
+        statusEl.textContent = "kind offline";
+        document.getElementById("kpi-pods").textContent = "Offline";
+        document.getElementById("kpi-mode").textContent = "Local cluster unreachable";
+        document.getElementById("kpi-total-cap").textContent = "-";
+        document.getElementById("pod-grid").innerHTML = `<div class="muted">Cluster offline — User Planner &amp; Benchmarks still work normally.</div>`;
+        return;
+      }
+
+      dot.className = "dot ok";
+      statusEl.textContent = "kind connected";
+      const dep = data.deployment || {};
+      const desired = Number(dep.desired_replicas || 1);
+      const ready = Number(dep.ready_replicas || 0);
+      currentClusterReplicas = desired;
+
+      document.getElementById("kpi-pods").textContent = `${ready} / ${desired} Ready`;
+      document.getElementById("kpi-mode").textContent = ready === desired ? "All pods healthy" : "Scaling in progress...";
+      document.getElementById("kpi-total-cap").textContent = `${(desired * currentClusterCap).toLocaleString()} RPS`;
+
+      const metricsByPod = Object.fromEntries((data.metrics || []).map(m => [m.pod, m]));
+      document.getElementById("pod-grid").innerHTML = (data.pods || []).map((p, idx) => {
+        const met = metricsByPod[p.name] || { cpu: "0m", memory: "-" };
+        const cpuMilli = parseInt(String(met.cpu).replace("m", ""), 10) || 0;
+        const pct = Math.min(100, Math.round((cpuMilli / 250) * 100));
+        return `
+          <div class="pod-card">
+            <div class="pod-top">
+              <span>Pod #${idx + 1}</span>
+              <span class="badge ${p.ready ? 'b-applied' : 'b-held'}">${p.ready ? 'Ready' : 'Starting'}</span>
+            </div>
+            <div class="pod-meta mono" title="${p.name}">${p.name.slice(0, 19)}...</div>
+            <div class="pod-meta">CPU: <strong>${met.cpu}</strong> &bull; RAM: <strong>${met.memory}</strong></div>
+            <div class="meter"><div class="meter-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join("") || '<div class="muted">No pods running.</div>';
+    }
+
+    async function pingDemoApp() {
+      const box = document.getElementById("ping-result");
+      box.style.display = "block";
+      box.textContent = "Sending test request to demo-app (/work)...";
+      const res = await fetch("/api/ping-demo", { method: "POST" });
+      const data = await res.json();
+      if (data.ok) {
+        box.innerHTML = `<span class="badge b-applied">200 OK</span> Healthy response in <strong>${data.latency_ms} ms</strong>`;
+        loadK8s();
+      } else {
+        box.innerHTML = `<span class="badge b-blocked">Failed</span> ${data.error}`;
+      }
+    }
+
+    async function autoscaleCluster(explicitTarget = null) {
+      const btn = document.getElementById("btn-autoscale");
+      const banner = document.getElementById("dryrun-banner");
+      const oldText = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Scaling..."; }
+
+      const srcVal = document.getElementById("sandbox-svc").value || "";
+      const rMaxVal = Math.max(1, Number(document.getElementById("admin-rmax").value) || 100);
+      let targetOverride = explicitTarget;
+      if (targetOverride === null && srcVal.startsWith("UPLOAD::")) {
+        const upIdx = Number(srcVal.split("::")[1] || 0);
+        const upSvc = uploadAnalysisCache && uploadAnalysisCache.services ? uploadAnalysisCache.services[upIdx] : null;
+        if (upSvc) targetOverride = Math.min(rMaxVal, Number(upSvc.recommended_pods) || 1);
+      }
+
+      try {
+        const res = await fetch("/api/autoscale", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            service_id: srcVal.startsWith("UPLOAD::") ? null : (srcVal || null),
+            model_name: document.getElementById("model-select").value || "lightgbm",
+            capacity_rps: Number(document.getElementById("rng-cap").value),
+            margin: Number(document.getElementById("rng-margin").value) / 100.0,
+            quantile: "q90",
+            target_replicas: targetOverride,
+            r_max: rMaxVal,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Autoscale failed.");
+        banner.innerHTML =
+          `<span class="badge b-applied">Scaled Live</span> Deployment updated from <strong>${data.previous_replicas} &rarr; ${data.applied_replicas} pod(s)</strong> (${friendlyReason(data.decision.reason_code)}).`;
+        await Promise.all([loadK8s(), loadDecisions()]);
+      } catch (err) {
+        banner.innerHTML = `<span class="badge b-blocked">Error</span> ${err.message}`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = oldText; }
+      }
+    }
+
+    async function stepClusterPods(delta) {
+      const next = Math.max(1, Math.min(100, currentClusterReplicas + delta));
+      await autoscaleCluster(next);
+    }
+    async function applyCustomPodCount() {
+      const n = Math.max(1, Math.min(100, Number(document.getElementById("admin-custom-pods").value) || 1));
+      await autoscaleCluster(n);
+    }
+    async function resetPodsToOne() {
+      await autoscaleCluster(1);
+    }
+
+    async function applySelectedUploadToCluster() {
+      const svcs = (uploadAnalysisCache && uploadAnalysisCache.services) || [];
+      const svc = svcs[selectedUploadSvcIdx];
+      if (!svc) return;
+      const notice = document.getElementById("upload-scale-notice");
+      notice.style.display = "block";
+      const desired = Math.max(1, Number(svc.recommended_pods) || 1);
+      notice.textContent = `Scaling live Kubernetes cluster to ${desired} pod(s) for ${svc.service_id}...`;
+      try {
+        const res = await fetch("/api/autoscale", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            capacity_rps: Number(document.getElementById("up-cap").value) || 70,
+            margin: (Number(document.getElementById("up-margin").value) || 0) / 100.0,
+            quantile: document.getElementById("up-quantile").value,
+            target_replicas: desired,
+            r_max: Math.max(desired, 100),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Cluster scale failed.");
+        notice.innerHTML = `<span class="badge b-applied">Live Cluster Scaled</span> <strong>${data.previous_replicas} &rarr; ${data.applied_replicas} pod(s)</strong> now running! Open <strong>Admin Console</strong> to inspect individual pod cards.`;
+        await Promise.all([loadK8s(), loadDecisions()]);
+      } catch (err) {
+        notice.innerHTML = `<span class="badge b-blocked">Cluster Unavailable</span> ${err.message}`;
+      }
+    }
+
+    function setDecisionFilter(f, btn) {
+      decisionFilter = f;
+      document.querySelectorAll("#dec-filters .pill-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      loadDecisions();
+    }
+
+    async function loadDecisions() {
+      const hideStale = decisionFilter !== "ALL";
+      const res = await fetch(`/api/decisions?limit=40&hide_stale=${hideStale}`);
+      const data = await res.json();
+      decisionsCache = data.decisions || [];
+      renderDecisions();
+    }
+
+    function renderDecisions() {
+      const rows = decisionsCache.filter(d => {
+        if (decisionFilter === "ALL" || decisionFilter === "FRESH") return true;
+        return d.status === decisionFilter;
+      });
+      if (!rows.length) {
+        document.getElementById("decisions-body").innerHTML =
+          '<tr><td colspan="5" class="muted">No live scaling actions yet — click Autoscale or Quick Scale above.</td></tr>';
+        return;
+      }
+      document.getElementById("decisions-body").innerHTML = rows.map(d => {
+        const meta = statusMeta(d.status, d.reason_code);
+        return `
+          <tr>
+            <td class="mono">${String(d.ts).slice(11, 19)}</td>
+            <td><strong>${d.current_replicas} &rarr; ${d.applied_replicas}</strong> <span class="muted">(wanted ${d.desired_replicas})</span></td>
+            <td><span class="badge ${meta.cls}">${meta.label}</span></td>
+            <td>${friendlyReason(d.reason_code)}</td>
+            <td>${d.capacity_rps} RPS / +${Math.round(Number(d.margin || 0) * 100)}%</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function updateSandboxPreview() {
+      const cap = Number(document.getElementById("rng-cap").value);
+      const marginPct = Number(document.getElementById("rng-margin").value);
+      const rMax = Number(document.getElementById("admin-rmax").value) || 100;
+      document.getElementById("lbl-cap").textContent = `${cap} RPS`;
+      document.getElementById("lbl-margin").textContent = `${marginPct}%`;
+      document.getElementById("formula-preview").querySelector("span").innerHTML =
+        `Sizing: <span class="mono">ceil(Peak &times; ${(1 + marginPct / 100).toFixed(2)} / ${cap})</span> &bull; Cap: ${rMax} pods`;
+    }
+
+    async function runDryRun() {
+      const srcVal = document.getElementById("sandbox-svc").value || "";
+      const cap = Number(document.getElementById("rng-cap").value);
+      const margin = Number(document.getElementById("rng-margin").value) / 100.0;
+      const model = document.getElementById("model-select").value || "lightgbm";
+
+      if (srcVal.startsWith("UPLOAD::")) {
+        const upIdx = Number(srcVal.split("::")[1] || 0);
+        const upSvc = uploadAnalysisCache && uploadAnalysisCache.services ? uploadAnalysisCache.services[upIdx] : null;
+        if (upSvc) {
+          document.getElementById("dryrun-banner").innerHTML =
+            `<span class="badge b-dry">Uploaded Preview</span> <strong>${upSvc.service_id}</strong> needs <strong>${upSvc.recommended_pods} pod(s)</strong> (no cluster changes made).`;
+          return;
+        }
+      }
+
+      const res = await fetch("/api/evaluate-dry-run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          service_id: srcVal || null,
+          model_name: model,
+          current_replicas: currentClusterReplicas || 1,
+          simulate_fresh_forecast: true,
+          capacity_rps: cap,
+          margin: margin,
+          quantile: "q90",
+        }),
+      });
+      const data = await res.json();
+      const d = data.decision;
+      const win = (data.forecast_window_rps || []).map(v => v.toFixed(1)).join(", ");
+      document.getElementById("dryrun-banner").innerHTML =
+        `<span class="badge b-dry">Preview</span> Would set <strong>${d.desired_replicas} pod(s)</strong> ` +
+        (win ? `<span class="muted">(next 15m forecast: [${win}] RPS)</span>` : "");
+      await loadDecisions();
+    }
+
+    function refreshAdminSourceOptions() {
+      const baseOpts = servicesCache.map((s, idx) =>
+        `<option value="${s.service_id}" title="${s.service_id}">${friendlySvcLabel(s, idx)}</option>`
+      );
+      const uploadOpts = (uploadAnalysisCache && uploadAnalysisCache.services ? uploadAnalysisCache.services : []).map((svc, idx) =>
+        `<option value="UPLOAD::${idx}">[Uploaded] ${svc.service_id} (${svc.recommended_pods} pods)</option>`
+      );
+      document.getElementById("sandbox-svc").innerHTML = [...uploadOpts, ...baseOpts].join("");
+    }
+
+    // --- Alibaba Explorer ---
+    function filterServices(cls, btn) {
+      document.querySelectorAll("#svc-class-pills .pill-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const list = servicesCache.filter(s => cls === "ALL" || s.workload_class === cls);
+      document.getElementById("svc-select").innerHTML = list.map((s, idx) =>
+        `<option value="${s.service_id}" title="${s.service_id}">${friendlySvcLabel(s, idx)}</option>`
+      ).join("");
+      loadForecastSeries();
+    }
+
+    async function initSelectors() {
+      const res = await fetch("/api/services");
+      const data = await res.json();
+      servicesCache = data.services || [];
+      document.getElementById("svc-select").innerHTML = servicesCache.map((s, idx) =>
+        `<option value="${s.service_id}" title="${s.service_id}">${friendlySvcLabel(s, idx)}</option>`
+      ).join("");
+      refreshAdminSourceOptions();
+
+      const fRes = await fetch("/api/forecast-series");
+      const fData = await fRes.json();
+      document.getElementById("model-select").innerHTML = (fData.models || ["lightgbm"]).map(m =>
+        `<option value="${m}" ${m === "lightgbm" ? "selected" : ""}>${m}</option>`
+      ).join("");
+      updateSandboxPreview();
+      await loadForecastSeries();
+    }
+
+    async function loadForecastSeries() {
+      const svc = document.getElementById("svc-select").value;
+      const model = document.getElementById("model-select").value || "lightgbm";
+      const res = await fetch(`/api/forecast-series?service_id=${encodeURIComponent(svc)}&model_name=${encodeURIComponent(model)}`);
+      const data = await res.json();
+      currentForecastPts = data.points || [];
+      document.getElementById("forecast-meta").textContent =
+        `Alibaba Service ${shortSvc(data.service_id)} | Model: ${data.model_name} | Origin: ${data.origin_timestamp}`;
+      drawForecastSvg(currentForecastPts);
+    }
+
+    function drawForecastSvg(pts) {
+      const svg = document.getElementById("forecast-svg");
+      if (!pts.length) {
+        svg.innerHTML = `<text x="20" y="140" fill="${cssVar('--muted')}" font-size="14">No forecast points found for this service/model.</text>`;
+        return;
+      }
+      const brand = cssVar("--brand"), amber = cssVar("--amber"), slate = cssVar("--slate"), grid = cssVar("--grid-line"), muted = cssVar("--muted");
+      const W = 960, H = 290, padL = 62, padR = 24, padT = 18, padB = 34;
+      const maxVal = Math.max(1, ...pts.flatMap(p => [p.q90, p.actual, p.q50])) * 1.12;
+      const x = i => pts.length === 1 ? padL + 80 : padL + (i / (pts.length - 1)) * (W - padL - padR);
+      const y = v => H - padB - (v / maxVal) * (H - padT - padB);
+
+      const bandPts = [
+        ...pts.map((p, i) => `${x(i)},${y(p.q90)}`),
+        ...pts.slice().reverse().map((p, i) => `${x(pts.length - 1 - i)},${y(p.q10)}`),
+      ].join(" ");
+      const line = key => pts.map((p, i) => `${x(i)},${y(p[key])}`).join(" ");
+
+      const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
+        const gy = y(maxVal * f);
+        return `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="${grid}" stroke-dasharray="3,3" />
+                <text x="${padL - 8}" y="${gy + 4}" text-anchor="end" fill="${muted}" font-size="11">${Math.round(maxVal * f)}</text>`;
+      }).join("");
+
+      const xLabels = pts.map((p, i) =>
+        `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" fill="${muted}" font-size="11">+${p.lead_steps * 5}m</text>`
+      ).join("");
+
+      const hitZones = pts.map((p, i) => {
+        const cx = x(i);
+        return `<g>
+          <circle cx="${cx}" cy="${y(p.actual)}" r="4.5" fill="${brand}" />
+          <circle cx="${cx}" cy="${y(p.q90)}" r="4" fill="${amber}" />
+          <rect x="${cx - 28}" y="${padT}" width="56" height="${H - padT - padB}" fill="transparent"
+                onmousemove="showTip(event, ${i})" onmouseleave="hideTip()" />
+        </g>`;
+      }).join("");
+
+      svg.innerHTML = `
+        ${gridLines}
+        <polygon points="${bandPts}" fill="${brand}" fill-opacity="0.14" />
+        <polyline fill="none" stroke="${slate}" stroke-width="2.2" points="${line('q50')}" />
+        <polyline fill="none" stroke="${amber}" stroke-width="2.2" stroke-dasharray="6,4" points="${line('q90')}" />
+        <polyline fill="none" stroke="${brand}" stroke-width="2.8" points="${line('actual')}" />
+        ${xLabels}
+        ${hitZones}
+      `;
+    }
+
+    function showTip(evt, idx) {
+      const p = currentForecastPts[idx];
+      if (!p) return;
+      const tip = document.getElementById("chart-tooltip");
+      const wrap = document.getElementById("forecast-svg").parentElement.getBoundingClientRect();
+      tip.innerHTML = `
+        <strong>+${p.lead_steps * 5} min</strong><br/>
+        Actual: <strong>${p.actual}</strong> RPS<br/>
+        Peak-Safe (P90): <strong>${p.q90}</strong> | Median: ${p.q50}
+      `;
+      tip.style.display = "block";
+      tip.style.left = Math.min(wrap.width - 190, Math.max(8, evt.clientX - wrap.left + 12)) + "px";
+      tip.style.top = Math.max(8, evt.clientY - wrap.top - 30) + "px";
+    }
+    function hideTip() { document.getElementById("chart-tooltip").style.display = "none"; }
+
+    // --- CSV Upload & Size Pods ---
+    (function initDropzone() {
+      const dz = document.getElementById("csv-dropzone");
+      if (!dz) return;
+      dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", e => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFileSelect(e.dataTransfer.files[0]);
+      });
+    })();
+
+    async function handleFileSelect(file) {
+      if (!file) return;
+      uploadedFilename = file.name;
+      uploadedCsvText = await file.text();
+      const lines = uploadedCsvText.trim().split(/\r?\n/).length;
+      document.getElementById("dropzone-title").textContent = `Loaded: ${file.name}`;
+      document.getElementById("dropzone-sub").textContent = `${Math.max(0, lines - 1)} data rows ready — click "Calculate Pod Requirements"`;
+      document.getElementById("upload-error").style.display = "none";
+    }
+
+    async function runSampleUploadDemo() {
+      const res = await fetch("/api/sample-upload-csv");
+      uploadedCsvText = await res.text();
+      uploadedFilename = "sample_traffic.csv";
+      const lines = uploadedCsvText.trim().split(/\r?\n/).length;
+      document.getElementById("dropzone-title").textContent = "Loaded: sample_traffic.csv (3-service e-commerce demo)";
+      document.getElementById("dropzone-sub").textContent = `${Math.max(0, lines - 1)} rows ready — analyzing...`;
+      await analyzeUploadedCsv();
+    }
+
+    async function analyzeUploadedCsv() {
+      const errBox = document.getElementById("upload-error");
+      errBox.style.display = "none";
+      if (!uploadedCsvText.trim()) {
+        errBox.textContent = "Please choose a CSV file first (or click 'Try Sample E-Commerce Demo').";
+        errBox.style.display = "block";
+        return;
+      }
+      const btn = document.getElementById("btn-analyze-upload");
+      const oldText = btn.textContent;
+      btn.textContent = "Analyzing...";
+      btn.disabled = true;
+      const rMaxInput = Number(document.getElementById("up-rmax").value);
+      try {
+        const res = await fetch("/api/upload-dataset", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: uploadedFilename || "uploaded.csv",
+            csv_text: uploadedCsvText,
+            capacity_rps: Number(document.getElementById("up-cap").value) || 70,
+            margin: Number(document.getElementById("up-margin").value) / 100.0,
+            quantile: document.getElementById("up-quantile").value,
+            r_min: 1,
+            r_max: rMaxInput > 0 ? rMaxInput : null,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Upload analysis failed.");
+        uploadAnalysisCache = data;
+        selectedUploadSvcIdx = 0;
+        refreshAdminSourceOptions();
+        renderUploadResults();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = "block";
+      } finally {
+        btn.textContent = oldText;
+        btn.disabled = false;
+      }
+    }
+
+    function renderUploadResults() {
+      if (!uploadAnalysisCache) return;
+      document.getElementById("upload-results").style.display = "block";
+      const s = uploadAnalysisCache.summary;
+      const svcs = uploadAnalysisCache.services || [];
+      const activeSvc = svcs[selectedUploadSvcIdx] || svcs[0];
+
+      if (activeSvc) {
+        document.getElementById("up-verdict-title").textContent = `Pod Plan for ${activeSvc.service_id}`;
+        document.getElementById("up-verdict-pods").textContent = `${activeSvc.recommended_pods} Pod${activeSvc.recommended_pods === 1 ? '' : 's'} Needed`;
+        document.getElementById("up-verdict-line").textContent = activeSvc.summary_line || "";
+        document.getElementById("btn-apply-upload-k8s").textContent = `Scale Cluster to ${activeSvc.recommended_pods} Pods`;
+      }
+
+      document.getElementById("up-kpi-svcs").textContent = s.services_analyzed;
+      document.getElementById("up-kpi-file").textContent = uploadAnalysisCache.filename;
+      document.getElementById("up-kpi-pods").textContent = `${s.total_recommended_pods} Pods`;
+      document.getElementById("up-kpi-saved").textContent =
+        s.pods_saved_vs_static_peak > 0
+          ? `Saves ${s.pods_saved_vs_static_peak} vs static peak (${s.total_static_peak_pods})`
+          : `Static peak baseline: ${s.total_static_peak_pods} pods`;
+      document.getElementById("up-kpi-model").textContent = s.model_used === "lightgbm" ? "LightGBM" : "Exp Smoothing";
+      document.getElementById("up-kpi-wape").textContent =
+        s.backtest_wape !== null && s.backtest_wape !== undefined ? `Error (WAPE): ${Math.round(s.backtest_wape * 100)}%` : "Short-trace forecast";
+      document.getElementById("up-kpi-rule").textContent = `${s.capacity_rps_per_pod} RPS / pod`;
+      document.getElementById("up-kpi-bounds").textContent = `+${Math.round(s.margin * 100)}% buffer | ${s.r_max ? 'Cap ' + s.r_max + ' pods' : 'Unlimited pods'}`;
+
+      document.getElementById("upload-services-body").innerHTML = svcs.map((svc, idx) => {
+        const diff = svc.static_peak_pods - svc.recommended_pods;
+        const diffTxt = diff > 0 ? `Saves ${diff}` : "Matches peak";
+        return `
+          <tr class="clickable-row ${idx === selectedUploadSvcIdx ? 'selected-row' : ''}" onclick="selectUploadService(${idx})">
+            <td><strong>${svc.service_id}</strong></td>
+            <td>${svc.workload_class}</td>
+            <td>${svc.latest_rps} RPS</td>
+            <td><strong>${s.quantile === 'q50' ? svc.forecast_peak_q50 : svc.forecast_peak_q90} RPS</strong></td>
+            <td><span class="badge b-dry">${svc.recommended_pods} Pods</span></td>
+            <td class="muted">${diffTxt}</td>
+          </tr>
+        `;
+      }).join("");
+      renderUploadChart();
+    }
+
+    function selectUploadService(idx) {
+      selectedUploadSvcIdx = idx;
+      renderUploadResults();
+    }
+
+    function renderUploadChart() {
+      const svcs = (uploadAnalysisCache && uploadAnalysisCache.services) || [];
+      const svc = svcs[selectedUploadSvcIdx];
+      if (!svc) return;
+      const hist = svc.history_tail || [];
+      const fcst = svc.forecast_points || [];
+      const combined = [
+        ...hist.map(h => ({ label: h.label, actual: h.actual, isForecast: false })),
+        ...fcst.map(f => ({ label: f.label, q10: f.q10, q50: f.q50, q90: f.q90, pods: f.pods_needed, isForecast: true })),
+      ];
+      document.getElementById("up-chart-title").textContent = `${svc.service_id} — Traffic & Pod Forecast`;
+      document.getElementById("up-chart-meta").textContent =
+        `Pattern: ${svc.workload_class} | Current: ${svc.latest_rps} RPS | Recommended: ${svc.recommended_pods} pod(s)`;
+
+      const svg = document.getElementById("upload-svg");
+      if (combined.length < 2) {
+        svg.innerHTML = `<text x="20" y="140" fill="${cssVar('--muted')}" font-size="14">Not enough points to chart.</text>`;
+        return;
+      }
+
+      const brand = cssVar("--brand"), amber = cssVar("--amber"), slate = cssVar("--slate"), grid = cssVar("--grid-line"), muted = cssVar("--muted");
+      const W = 960, H = 290, padL = 62, padR = 24, padT = 18, padB = 34;
+      const maxVal = Math.max(1, ...combined.flatMap(p => p.isForecast ? [p.q90, p.q50] : [p.actual])) * 1.12;
+      const x = i => padL + (i / (combined.length - 1)) * (W - padL - padR);
+      const y = v => H - padB - (v / maxVal) * (H - padT - padB);
+
+      const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
+        const gy = y(maxVal * f);
+        return `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="${grid}" stroke-dasharray="3,3" />
+                <text x="${padL - 8}" y="${gy + 4}" text-anchor="end" fill="${muted}" font-size="11">${Math.round(maxVal * f)}</text>`;
+      }).join("");
+
+      const histLine = hist.map((h, i) => `${x(i)},${y(h.actual)}`).join(" ");
+      const fStartIdx = hist.length - 1;
+      const anchor = hist.length ? { q10: hist[hist.length - 1].actual, q50: hist[hist.length - 1].actual, q90: hist[hist.length - 1].actual } : null;
+      const fcstWithAnchor = anchor ? [anchor, ...fcst] : fcst;
+      const fx = j => x((anchor ? fStartIdx : 0) + j);
+
+      const bandPts = [
+        ...fcstWithAnchor.map((p, j) => `${fx(j)},${y(p.q90)}`),
+        ...fcstWithAnchor.slice().reverse().map((p, j) => `${fx(fcstWithAnchor.length - 1 - j)},${y(p.q10)}`),
+      ].join(" ");
+      const fLine = key => fcstWithAnchor.map((p, j) => `${fx(j)},${y(p[key])}`).join(" ");
+
+      const xLabels = combined.map((p, i) => {
+        if (i % Math.max(1, Math.floor(combined.length / 8)) !== 0 && !p.isForecast) return "";
+        return `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" fill="${p.isForecast ? amber : muted}" font-size="11">${p.label}</text>`;
+      }).join("");
+
+      const dividerX = hist.length ? x(hist.length - 1) : padL;
+      const dots = fcst.map((f, j) => {
+        const cx = x(hist.length + j);
+        return `<circle cx="${cx}" cy="${y(f.q90)}" r="4.5" fill="${amber}" />
+                <rect x="${cx - 24}" y="${padT}" width="48" height="${H - padT - padB}" fill="transparent"
+                      onmousemove="showUploadTip(event, ${j})" onmouseleave="hideUploadTip()" />`;
+      }).join("");
+
+      svg.innerHTML = `
+        ${gridLines}
+        <line x1="${dividerX}" y1="${padT}" x2="${dividerX}" y2="${H - padB}" stroke="${grid}" stroke-dasharray="4,4" />
+        <polygon points="${bandPts}" fill="${brand}" fill-opacity="0.16" />
+        <polyline fill="none" stroke="${brand}" stroke-width="2.6" points="${histLine}" />
+        <polyline fill="none" stroke="${slate}" stroke-width="2.2" points="${fLine('q50')}" />
+        <polyline fill="none" stroke="${amber}" stroke-width="2.4" stroke-dasharray="6,4" points="${fLine('q90')}" />
+        ${xLabels}
+        ${dots}
+      `;
+    }
+
+    function showUploadTip(evt, fcstIdx) {
+      const svcs = (uploadAnalysisCache && uploadAnalysisCache.services) || [];
+      const svc = svcs[selectedUploadSvcIdx];
+      const p = svc && svc.forecast_points ? svc.forecast_points[fcstIdx] : null;
+      if (!p) return;
+      const tip = document.getElementById("up-chart-tooltip");
+      const wrap = document.getElementById("upload-svg").parentElement.getBoundingClientRect();
+      tip.innerHTML = `
+        <strong>${p.label} Forecast</strong><br/>
+        Peak-Safe: <strong>${p.q90} RPS</strong> | Median: ${p.q50}<br/>
+        Pods Needed: <strong>${p.pods_needed} pod(s)</strong>
+      `;
+      tip.style.display = "block";
+      tip.style.left = Math.min(wrap.width - 170, Math.max(8, evt.clientX - wrap.left + 12)) + "px";
+      tip.style.top = Math.max(8, evt.clientY - wrap.top - 30) + "px";
+    }
+    function hideUploadTip() { document.getElementById("up-chart-tooltip").style.display = "none"; }
+
+    async function refreshAll() {
+      await Promise.all([loadOverview(), loadK8s(), loadDecisions()]);
+    }
+
+    (async function boot() {
+      await initSelectors();
+      await refreshAll();
+      setInterval(() => { loadK8s(); loadDecisions(); }, 5000);
+    })();
+  </script>
+</body>
+</html>
