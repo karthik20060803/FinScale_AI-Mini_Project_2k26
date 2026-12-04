@@ -1,0 +1,38 @@
+{
+  "version": "v1.0",
+  "created_at_utc": "2026-12-03T16:53:59.114440+00:00",
+  "source_files": {
+    "MSRTQps_0.tar.gz": "8feb324ba06a1abaa1639a031720023d7bbbcfc3de75cfc46194455ad2d80a1d",
+    "MSRTQps_1.tar.gz": "0636435aaa259caeb78eea1dc25ecdfd3210221b6cfaf4256743f056cfc14b77",
+    "MSRTQps_2.tar.gz": "d64830e3b4aec93a5b760fb138b3a6b72aff63ee52e926d8b13e09066dd54f92",
+    "MSRTQps_3.tar.gz": "0aaab0b93bd7bd50fca3254a96251164a24c0cebbe265d4a852167492ff25e71",
+    "MSRTQps_4.tar.gz": "7d3f816c274e61852549304db030ef07d5d53450575e0c9a2d426f72237da5bb"
+  },
+  "freq_minutes": 5,
+  "total_services_raw": 1299,
+  "eligible_services": 1294,
+  "sampled_services": 245,
+  "class_counts": {
+    "Variable": 131,
+    "Bursty": 69,
+    "Stable": 40,
+    "Intermittent": 5
+  },
+  "span_start_utc": "2021-01-01T00:00:00+00:00",
+  "span_end_utc": "2021-01-01T02:25:00+00:00",
+  "span_hours": 2.42,
+  "split_mode": "rolling_origin_short_span",
+  "split_boundaries": {
+    "train_end": "2021-01-01T01:20:00+00:00",
+    "val_start": "2021-01-01T01:30:00+00:00",
+    "val_end": "2021-01-01T01:45:00+00:00",
+    "test_start": "2021-01-01T01:55:00+00:00",
+    "test_end": "2021-01-01T02:25:00+00:00"
+  },
+  "filters": {
+    "duplicates_removed": 0,
+    "seed": 42,
+    "max_stable_sample": 40,
+    "include_all_non_stable": true
+  }
+}
