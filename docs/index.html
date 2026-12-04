@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinScale — Predictive Kubernetes Autoscaling &amp; Documentation</title>
+  <meta name="description" content="Forecast microservice traffic 15 minutes ahead and size Kubernetes pods proactively. Open-source free local stack with LightGBM, kopf operator, and FINAI web console." />
+  <link rel="icon" type="image/svg+xml" href="./assets/finscale-mark.svg" />
+  <style>
+    :root, [data-theme="light"] {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --surface-alt: #efede6;
+      --border: #e3dfd4;
+      --border-strong: #cbc6b8;
+      --ink: #17191e;
+      --muted: #5e6572;
+      --brand: #0f766e;
+      --brand-hover: #0b5c56;
+      --brand-soft: #e6f4f2;
+      --brand-border: #b3dcd7;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --code-bg: #161b22;
+      --code-ink: #eef2f6;
+      --shadow: 0 2px 6px rgba(18, 22, 28, 0.04), 0 10px 28px rgba(18, 22, 28, 0.04);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c1016;
+      --surface: #151b23;
+      --surface-alt: #1d2530;
+      --border: #2a3342;
+      --border-strong: #3b475a;
+      --ink: #eef2f6;
+      --muted: #94a3b8;
+      --brand: #2dd4bf;
+      --brand-hover: #14b8a6;
+      --brand-soft: rgba(45, 212, 191, 0.12);
+      --brand-border: rgba(45, 212, 191, 0.34);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --code-bg: #090d12;
+      --code-ink: #e2e8f0;
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.42);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    a { color: var(--brand); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); font-weight: 800; }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 38px; height: 38px; display: block; }
+    .brand-text { font-size: 1.25rem; letter-spacing: -0.02em; }
+    .brand-text span { color: var(--brand); }
+    .brand-sub { display: block; font-size: 0.7rem; font-weight: 600; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.1; }
+
+    .nav-links { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; font-size: 0.88rem; font-weight: 600; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+
+    .nav-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn, button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn:hover, button:hover { background: var(--surface-alt); text-decoration: none; }
+    .btn-primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+    [data-theme="dark"] .btn-primary { color: #091315; }
+
+    /* Sections */
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 48px 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: none; }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 48px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 28px;
+      align-items: center;
+    }
+    @media (max-width: 920px) { .hero { grid-template-columns: 1fr; padding: 36px 0; } }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--brand-soft);
+      color: var(--brand);
+      border: 1px solid var(--brand-border);
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 3.6vw, 2.85rem);
+      line-height: 1.13;
+      letter-spacing: -0.03em;
+    }
+    .hero p.lead {
+      margin: 0 0 22px;
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 56ch;
+    }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 11px; margin-bottom: 24px; }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 560px) { .stats-row { grid-template-columns: 1fr; } }
+    .mini-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .mini-stat strong { display: block; font-size: 1.22rem; font-weight: 800; }
+    .mini-stat span { font-size: 0.77rem; color: var(--muted); }
+
+    /* Cards & Grid */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    @media (max-width: 900px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+
+    .sec-head { margin-bottom: 24px; }
+    .sec-head h2 { margin: 0 0 6px; font-size: 1.55rem; letter-spacing: -0.02em; }
+    .sec-head p { margin: 0; color: var(--muted); max-width: 65ch; }
+
+    /* Pipeline Steps inside Hero Card */
+    .pipe-step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      margin-bottom: 9px;
+    }
+    .pipe-step:last-child { margin-bottom: 0; }
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--brand);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.8rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    [data-theme="dark"] .step-num { color: #091315; }
+    .pipe-step strong { display: block; font-size: 0.9rem; }
+    .pipe-step small { color: var(--muted); font-size: 0.8rem; display: block; }
+
+    /* Interactive Sizing Widget */
+    .calc-box {
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--brand); cursor: pointer; }
+
+    /* Docs & Code Blocks */
+    .os-tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+    .os-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+    .os-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+
+    .doc-step { margin-bottom: 20px; }
+    .doc-step h3 { margin: 0 0 6px; font-size: 1.02rem; display: flex; align-items: center; gap: 9px; }
+    .doc-step p { margin: 0 0 10px; color: var(--muted); font-size: 0.9rem; }
+    .code-wrap {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: 10px;
+      padding: 14px 80px 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.83rem;
+      overflow-x: auto;
+      line-height: 1.55;
+      border: 1px solid #263040;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      border-radius: 6px;
+      background: #242d3b;
+      border: 1px solid #394659;
+      color: #eef2f6;
+    }
+    .copy-btn:hover { background: #334054; }
+
+    /* Table & Image */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: var(--surface); }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--surface-alt); color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .fig-frame { background: #ffffff; border-radius: 10px; padding: 10px; border: 1px solid var(--border); }
+    .fig-frame img { width: 100%; border-radius: 6px; display: block; }
+
+    .faq-item { border-bottom: 1px solid var(--border); padding: 14px 0; }
+    .faq-item:last-child { border-bottom: none; }
+    .faq-item strong { display: block; font-size: 0.96rem; margin-bottom: 4px; }
+    .faq-item p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+    footer {
+      padding: 28px 0 42px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <img src="./assets/finscale-mark.svg" alt="FinScale Logo" />
+        <div>
+          <span class="brand-text">Fin<span>Scale</span></span>
+          <span class="brand-sub">Predictive K8s Autoscaling</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Documentation Navigation">
+        <a href="#features">How It Works</a>
+        <a href="#quickstart">Run Locally</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#faq">FAQ &amp; Deploy</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button onclick="toggleTheme()" id="theme-btn">Dark Mode</button>
+        <a class="btn btn-primary" href="https://github.com/karthik20060803/FinScale_AI-Mini_Project_2k26" target="_blank" rel="noopener">
+          GitHub Repo &nearr;
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <span class="pill">Open Source &bull; 100% Free Local Stack</span>
+        <h1>Scale Kubernetes pods <em>before</em> traffic spikes hit.</h1>
+        <p class="lead">
+          Standard reactive Kubernetes HPA waits until CPU saturates, leaving requests slow while new pods boot.
+          <strong>FinScale</strong> predicts microservice traffic 15 minutes ahead, computes exact pod requirements with quantile safety bounds, and provides both a web console and a live Kubernetes operator.
+        </p>
+
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="#quickstart">Run Locally on Your Machine</a>
+          <a class="btn" href="https://github.com/karthik20060803/FinScale_AI-Mini_Project_2k26" target="_blank" rel="noopener">Clone From GitHub &nearr;</a>
+          <a class="btn" href="https://github.com/karthik20060803/FinScale_AI-Mini_Project_2k26/actions" target="_blank" rel="noopener">CI Status</a>
+        </div>
+
+        <div class="stats-row">
+          <div class="mini-stat">
+            <strong>1,299</strong>
+            <span>Alibaba 2021 services audited</span>
+          </div>
+          <div class="mini-stat">
+            <strong>0.5858 WAPE</strong>
+            <span>LightGBM 15m error (vs 0.7106 persistence)</span>
+          </div>
+          <div class="mini-stat">
+            <strong>70 RPS / pod</strong>
+            <span>k6-calibrated FastAPI pod capacity</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <strong style="font-size:1rem;">How FinScale Works End-to-End</strong>
+          <span class="mono" style="font-size:0.75rem;color:var(--brand);">5-Stage Pipeline</span>
+        </div>
+        <div class="pipe-step">
+          <div class="step-num">1</div>
+          <div>
+            <strong>Ingest Traffic Traces or Custom CSV</strong>
+            <small>Buckets Alibaba MSRTQps or any uploaded <span class="mono">timestamp, rps</span> file into 5-minute intervals and classifies pattern (Bursty, Variable, Stable, Intermittent).</small>
+          </div>
+        </div>
+        <div class="pipe-step">
+          <div class="step-num">2</div>
+          <div>
+            <strong>Forecast +15 Minutes Ahead</strong>
+            <small>Builds leakage-free lag &amp; rolling features and predicts P10 / P50 / P90 traffic bands with LightGBM, Temporal Fusion Transformer (TFT), or smoothing.</small>
+          </div>
+        </div>
+        <div class="pipe-step">
+          <div class="step-num">3</div>
+          <div>
+            <strong>Compute Safe Pod Counts</strong>
+            <small>Applies <span class="mono">ceil(P90 &times; (1 + margin) / c)</span> with stale-forecast hold, cooldown, hysteresis, and HPA-conflict guards.</small>
+          </div>
+        </div>
+        <div class="pipe-step">
+          <div class="step-num">4</div>
+          <div>
+            <strong>Interactive FINAI Web Console</strong>
+            <small>Includes a <strong>User Planner</strong> (upload CSV &amp; calculate unlimited pods) and an <strong>Admin Console</strong> (live cluster control, light/dark UI).</small>
+          </div>
+        </div>
+        <div class="pipe-step">
+          <div class="step-num">5</div>
+          <div>
+            <strong>Live Kubernetes Operator (<span class="mono">kopf</span>)</strong>
+            <small>Reconciles <span class="mono">PredictiveScalingPolicy</span> CRDs on a local Docker <span class="mono">kind</span> cluster with <span class="mono">k6</span> load verification.</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES & INTERACTIVE FORMULA DEMO -->
+    <section id="features">
+      <div class="sec-head">
+        <h2>Core Capabilities &amp; Live Formula Playground</h2>
+        <p>Everything needed for a realistic predictive autoscaling workflow without paid cloud bills.</p>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:20px;">
+        <div class="card">
+          <h3 style="margin-top:0;font-size:1rem;">User Capacity Planner</h3>
+          <p class="muted" style="margin-bottom:0;">
+            Upload a simple CSV file from your own web app, enter how many requests per second one pod handles, and instantly get next-15-minute pod counts and traffic charts — with no artificial pod cap.
+          </p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;font-size:1rem;">Admin Operations Console</h3>
+          <p class="muted" style="margin-bottom:0;">
+            Inspect running Kubernetes pods, CPU/RAM meters, scale replicas directly (<span class="mono">-1</span> / <span class="mono">+1</span> / autoscale from forecast), and audit every scaling decision in real time.
+          </p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;font-size:1rem;">Production-Style Safety Guards</h3>
+          <p class="muted" style="margin-bottom:0;">
+            Never scales to 0, holds pods steady if forecasts expire (<span class="mono">STALE_FORECAST</span>), requires consecutive low cycles before scaling down (hysteresis), and blocks conflicts if HPA is active.
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive Pod Formula Preview -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <strong style="font-size:1rem;">Interactive Pod Sizing Calculator (Try Before You Install)</strong>
+            <div class="muted" style="font-size:0.84rem;">See how FinScale turns a predicted P90 traffic peak into Kubernetes pods.</div>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label style="font-size:0.8rem;font-weight:600;color:var(--muted);">Predicted Peak Traffic: <strong id="sim-rps-lbl" style="color:var(--ink);">520 RPS</strong></label>
+            <input type="range" id="sim-rps" min="40" max="2500" step="20" value="520" oninput="updateMiniCalc()" />
+          </div>
+          <div>
+            <label style="font-size:0.8rem;font-weight:600;color:var(--muted);">1 Pod Capacity (c): <strong id="sim-cap-lbl" style="color:var(--ink);">70 RPS</strong></label>
+            <input type="range" id="sim-cap" min="20" max="150" step="5" value="70" oninput="updateMiniCalc()" />
+          </div>
+          <div>
+            <label style="font-size:0.8rem;font-weight:600;color:var(--muted);">Safety Margin: <strong id="sim-buf-lbl" style="color:var(--ink);">20%</strong></label>
+            <input type="range" id="sim-buf" min="0" max="40" step="5" value="20" oninput="updateMiniCalc()" />
+          </div>
+        </div>
+        <div class="calc-box">
+          <div>
+            <div class="mono" id="sim-formula" style="font-size:0.84rem;">ceil(520 &times; 1.20 / 70)</div>
+            <div class="muted" style="font-size:0.82rem;">Provisioned proactively ~15 minutes ahead so pods are Ready before the surge arrives.</div>
+          </div>
+          <div style="text-align:right;">
+            <span class="muted" style="font-size:0.75rem;text-transform:uppercase;font-weight:700;display:block;">Recommended Replicas</span>
+            <strong id="sim-pods-out" style="font-size:1.7rem;color:var(--brand);">9 Pods</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICKSTART DOCS -->
+    <section id="quickstart">
+      <div class="sec-head">
+        <h2>Run FinScale Locally (User &amp; Developer Guide)</h2>
+        <p>Follow these steps to clone the repo and run the FinScale web app and ML pipeline on your own machine — no paid cloud account needed.</p>
+      </div>
+
+      <div class="os-tabs" role="tablist">
+        <button class="os-tab active" onclick="setOS('win', this)">Windows (PowerShell)</button>
+        <button class="os-tab" onclick="setOS('unix', this)">macOS / Linux</button>
+      </div>
+
+      <div class="card">
+        <div class="doc-step">
+          <h3><span>1.</span> Clone the Repository</h3>
+          <p>Requires <strong>Python 3.10–3.12</strong> and <strong>Git</strong>. Clone the code from GitHub and enter the project folder.</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <pre style="margin:0;">git clone https://github.com/karthik20060803/FinScale_AI-Mini_Project_2k26.git
+cd FinScale_AI-Mini_Project_2k26</pre>
+          </div>
+        </div>
+
+        <div class="doc-step">
+          <h3><span>2.</span> Create Virtual Environment &amp; Install Dependencies</h3>
+          <p>Installs the forecasting engine (<span class="mono">lightgbm</span>), FastAPI web server, and test suite.</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <pre id="cmd-venv" style="margin:0;">python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev,forecast,demo]"</pre>
+          </div>
+        </div>
+
+        <div class="doc-step">
+          <h3><span>3.</span> Launch the FINAI Web Console</h3>
+          <p>Starts the local dashboard with pre-computed Alibaba 2021 forecasts, CSV Upload Pod Sizer, and Light/Dark UI.</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <pre id="cmd-dash" style="margin:0;">.\.venv\Scripts\python.exe -m kpredict.cli dashboard --host 127.0.0.1 --port 8090</pre>
+          </div>
+          <p style="margin-top:8px;">Then open <span class="mono">http://127.0.0.1:8090</span> in your browser and click <strong>Try Sample E-Commerce Demo</strong> or upload your own <span class="mono">.csv</span> file.</p>
+        </div>
+
+        <div class="doc-step">
+          <h3><span>4.</span> Run Automated Tests &amp; Offline Benchmark Pipeline</h3>
+          <p>Verify all 24 unit, leakage, simulator, controller, and dashboard tests, or regenerate reports from scratch.</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <pre style="margin:0;">pytest -v
+python -m kpredict.cli reproduce --use-synthetic</pre>
+          </div>
+        </div>
+
+        <div class="doc-step" style="margin-bottom:0;">
+          <h3><span>5.</span> Optional: Live Local Kubernetes Scaling (<span class="mono">kind</span> + Docker + <span class="mono">kopf</span> + <span class="mono">k6</span>)</h3>
+          <p>Only needed if you want to watch real Kubernetes containers scale up and down locally inside Docker.</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <pre style="margin:0;">pip install -e ".[k8s]"
+kind create cluster --config deploy/kind-config.yaml
+docker build -t kpredict-demo:v0.1 demo_app/
+kind load docker-image kpredict-demo:v0.1 --name kpredict
+kubectl apply -f deploy/crd.yaml
+kubectl wait --for=condition=Established crd/predictivescalingpolicies.kpredict.io
+kubectl apply -f deploy/rbac.yaml -f deploy/demo-app.yaml -f deploy/sample-policy.yaml
+kubectl port-forward svc/demo-app 8080:8080</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENCHMARKS -->
+    <section id="benchmarks">
+      <div class="sec-head">
+        <h2>Verified Benchmarks (Alibaba 2021 Cluster Trace)</h2>
+        <p>Evaluated across 245 sampled microservices (<span class="mono">Variable: 131</span>, <span class="mono">Bursty: 69</span>, <span class="mono">Stable: 40</span>, <span class="mono">Intermittent: 5</span>) over a 2.42-hour real production slice.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;font-size:1rem;">15-Minute Forecast Accuracy Leaderboard</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Model</th><th>MAE</th><th>WAPE</th><th>Pinball Loss</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>lightgbm</strong></td><td>7,553.88</td><td><strong>0.5858</strong></td><td>3,022.74</td></tr>
+                <tr><td>persistence</td><td>9,163.47</td><td>0.7106</td><td>4,154.29</td></tr>
+                <tr><td>seasonal_naive</td><td>9,163.47</td><td>0.7106</td><td>4,154.29</td></tr>
+                <tr><td>exp_smoothing</td><td>10,390.00</td><td>0.8057</td><td>4,540.44</td></tr>
+                <tr><td>moving_avg</td><td>27,735.40</td><td>2.1509</td><td>13,199.20</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted" style="margin-top:12px;margin-bottom:0;">
+            On <strong>Bursty</strong> workloads, <span class="mono">pred_p90_lightgbm</span> lowers mean under-provisioned minutes from <strong>2.46</strong> (<span class="mono">tuned_hpa</span>) down to <strong>2.03</strong> and cuts scaling reversals (thrashing) from <strong>0.88</strong> down to <strong>0.28</strong>.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;font-size:1rem;">Cost vs. SLO Risk Tradeoff</h3>
+          <div class="fig-frame">
+            <img src="./assets/control_tradeoff.png" alt="Cost vs Under-provisioned minutes tradeoff plot" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="sec-head">
+        <h2>Frequently Asked Questions</h2>
+      </div>
+      <div class="card">
+        <div class="faq-item">
+          <strong>Do I need Docker or Kubernetes installed just to try FinScale?</strong>
+          <p>No. You only need Python 3.10–3.12 to run the FINAI web dashboard, upload CSV traces, get pod sizing forecasts, and inspect Alibaba benchmarks. Docker and <span class="mono">kind</span> are only needed if you want to spin up live pod containers on your machine.</p>
+        </div>
+        <div class="faq-item">
+          <strong>What CSV format does the Upload &amp; Size Pods feature expect?</strong>
+          <p>Any CSV with a timestamp column (<span class="mono">timestamp</span>, <span class="mono">time</span>, or <span class="mono">datetime</span>) and a traffic column (<span class="mono">qps</span>, <span class="mono">rps</span>, or <span class="mono">requests</span>). Optional <span class="mono">service_id</span> lets you analyze multiple microservices in one file. Three ready-to-use examples are included in <span class="mono">sample_uploads/</span>.</p>
+        </div>
+        <div class="faq-item">
+          <strong>How do I deploy this landing page online for free?</strong>
+          <p>Because this documentation site lives in the <span class="mono">docs/</span> folder as pure static HTML/SVG/PNG files, you can publish it in 1 click using <strong>GitHub Pages</strong> (Repository Settings &rarr; Pages &rarr; Deploy from branch <span class="mono">main</span>, folder <span class="mono">/docs</span>), or point Render Static Site / Netlify / Vercel to <span class="mono">docs/</span>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="./assets/finscale-mark.svg" alt="FinScale" width="26" height="26" />
+        <span><strong>FinScale</strong> &bull; Built by <a href="https://github.com/karthik20060803" target="_blank" rel="noopener">karthik20060803</a></span>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;">
+        <a href="https://github.com/karthik20060803/FinScale_AI-Mini_Project_2k26" target="_blank" rel="noopener">Source on GitHub</a>
+        <a href="https://github.com/karthik20060803/FinScale_AI-Mini_Project_2k26/actions" target="_blank" rel="noopener">GitHub Actions CI</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("finscale-docs-theme", theme);
+      document.getElementById("theme-btn").textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+    }
+    function toggleTheme() {
+      const curr = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(curr === "dark" ? "light" : "dark");
+    }
+    applyTheme(localStorage.getItem("finscale-docs-theme") || "light");
+
+    function updateMiniCalc() {
+      const rps = Number(document.getElementById("sim-rps").value);
+      const cap = Number(document.getElementById("sim-cap").value);
+      const buf = Number(document.getElementById("sim-buf").value);
+      const mult = (1 + buf / 100).toFixed(2);
+      const pods = Math.max(1, Math.ceil((rps * (1 + buf / 100)) / cap));
+      document.getElementById("sim-rps-lbl").textContent = `${rps} RPS`;
+      document.getElementById("sim-cap-lbl").textContent = `${cap} RPS`;
+      document.getElementById("sim-buf-lbl").textContent = `${buf}%`;
+      document.getElementById("sim-formula").innerHTML = `ceil(${rps} &times; ${mult} / ${cap})`;
+      document.getElementById("sim-pods-out").textContent = `${pods} Pod${pods === 1 ? "" : "s"}`;
+    }
+    updateMiniCalc();
+
+    function setOS(os, btn) {
+      document.querySelectorAll(".os-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (os === "win") {
+        document.getElementById("cmd-venv").textContent =
+          "python -m venv .venv\n.\\.venv\\Scripts\\Activate.ps1\npip install -e \".[dev,forecast,demo]\"";
+        document.getElementById("cmd-dash").textContent =
+          ".\\.venv\\Scripts\\python.exe -m kpredict.cli dashboard --host 127.0.0.1 --port 8090";
+      } else {
+        document.getElementById("cmd-venv").textContent =
+          "python3 -m venv .venv\nsource .venv/bin/activate\npip install -e \".[dev,forecast,demo]\"";
+        document.getElementById("cmd-dash").textContent =
+          "python3 -m kpredict.cli dashboard --host 127.0.0.1 --port 8090";
+      }
+    }
+
+    async function copyCode(btn) {
+      const text = btn.parentElement.querySelector("pre").textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        const old = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      } catch (_) {}
+    }
+  </script>
+</body>
+</html>

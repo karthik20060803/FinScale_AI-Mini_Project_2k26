@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" role="img" aria-label="FinScale">
+  <defs>
+    <linearGradient id="fsBgW" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#11877d" />
+      <stop offset="100%" stop-color="#0b5751" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(8,8) scale(0.625)">
+    <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#fsBgW)" />
+    <rect x="26" y="72" width="18" height="28" rx="5" fill="#ffffff" fill-opacity="0.72" />
+    <rect x="52" y="54" width="18" height="46" rx="5" fill="#ffffff" fill-opacity="0.88" />
+    <rect x="78" y="34" width="18" height="66" rx="5" fill="#ffffff" />
+    <path d="M 22 62 C 42 58, 56 38, 72 34 C 84 31, 93 26, 102 22" fill="none" stroke="#fbbf24" stroke-width="5.5" stroke-linecap="round" />
+    <circle cx="102" cy="22" r="6.5" fill="#fbbf24" stroke="#0b5751" stroke-width="2.5" />
+  </g>
+  <text x="104" y="58" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="38" font-weight="800" letter-spacing="-0.8" fill="#17191e">
+    Fin<tspan fill="#0f766e">Scale</tspan>
+  </text>
+  <text x="106" y="77" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600" letter-spacing="1.4" fill="#626975">
+    PREDICTIVE K8S AUTOSCALING
+  </text>
+</svg>
