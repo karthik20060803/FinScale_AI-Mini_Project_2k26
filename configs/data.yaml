@@ -1,0 +1,36 @@
+# Data ingestion, validation, classification, and aggregation configuration
+raw_dir: "data/raw"
+processed_dir: "data/processed"
+manifest_path: "data/processed/DatasetManifest.json"
+
+# Column mapping for Alibaba 2021 MSRTQps CSV / tar.gz shards
+# Supports both pre-aggregated (timestamp, msname, rt_qps) and raw Alibaba 2021
+# long-format (timestamp, msname, msinstanceid, metric, value).
+columns:
+  timestamp: "timestamp"
+  service_id: "msname"
+  qps: "rt_qps"
+timestamp_unit: "ms"  # "ms" or "s"
+inbound_metrics:
+  - "providerRPC_MCR"
+  - "HTTP_MCR"
+  - "consumerMQ_MCR"
+
+# 5-minute grid aggregation
+freq_minutes: 5
+max_interp_gap_steps: 2      # Interpolate gaps <= 10 min and flag them
+min_coverage_ratio: 0.85     # Drop service if usable bins < 85%
+min_history_steps: 288       # At least 24 hours of 5-min bins
+
+# Deterministic service classification thresholds
+classification:
+  intermittent_zero_fraction: 0.20
+  bursty_peak_to_median: 5.0
+  bursty_cv: 1.0
+  variable_cv: 0.35
+
+# Stratified sampling for tractable training on free GPUs
+sampling:
+  seed: 42
+  max_stable_sample: 40
+  include_all_non_stable: true

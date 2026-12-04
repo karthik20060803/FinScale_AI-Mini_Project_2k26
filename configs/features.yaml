@@ -1,0 +1,13 @@
+# Chronological split and feature engineering configuration
+splits:
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  gap_steps: 72              # >= longest horizon (6h = 72 steps) to avoid boundary leakage
+  min_rolling_origins: 6     # Fallback if span is too short for 70/15/15 split
+
+features:
+  lags: [1, 2, 12, 24, 288]
+  rolling_windows: [6, 12, 36]
+  calendar_cyclical: true    # hour & day-of-week sin/cos (known-future)
+  scaler: "standard"         # Fit strictly on train split

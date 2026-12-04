@@ -1,0 +1,11 @@
+# Tier A simulator & HPA tuning grid configuration
+step_minutes: 5
+r_target_peak: 10
+pod_startup_steps: 1         # Calibrated from real kind Pod startup delay
+services_per_class: 20
+
+hpa_grid:
+  target_cpu_utilization: [0.50, 0.60, 0.70]
+  tolerance: 0.10
+  scale_down_stabilization_steps: [1, 2, 3]
+  scale_up_stabilization_steps: [0, 1]

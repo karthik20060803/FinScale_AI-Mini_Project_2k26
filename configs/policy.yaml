@@ -1,0 +1,15 @@
+# Decision engine policy defaults (shared by simulator and Kubernetes controller)
+policy_version: "v1.0"
+capacity_rps_per_pod: 70.0   # Calibrated from k6 + metrics-server (249m/250m CPU knee ~78 RPS, p95<300ms)
+margin: 0.20                 # 20% headroom
+quantile: "q90"              # "q90" (default) or "q50"
+r_min: 1
+r_max: 100
+pod_startup_seconds: 30
+control_interval_seconds: 300
+cooldown_seconds: 300
+min_change_replicas: 1
+scale_down_hysteresis: 2     # Consecutive cycles below threshold before scaling down
+max_scale_down_step: 2
+max_forecast_age_seconds: 900
+dry_run: true                # Safe default for Kubernetes controller

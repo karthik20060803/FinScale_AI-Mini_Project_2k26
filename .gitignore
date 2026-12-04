@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+src/*.egg-info/
+data/raw/*.csv
+data/raw/*.csv.gz
+data/raw/*.tar.gz
+data/processed/features.parquet
+data/processed/tft_features.parquet
+artifacts/
+reports/controller_decisions.jsonl

@@ -1,0 +1,24 @@
+# Forecasting models and Global TFT configuration (free T4/P100 GPU friendly)
+horizons_steps: [12, 72]     # 1h (12 * 5m) and 6h (72 * 5m)
+lookback_steps: 288          # 24h context window
+rolling_origin_stride: 12    # Evaluate every 1h on test split
+quantiles: [0.1, 0.5, 0.9]
+seeds: [42]                  # Add [42, 43, 44] when GPU quota permits
+
+tft:
+  hidden_size: 32
+  attention_head_size: 2
+  dropout: 0.15
+  hidden_continuous_size: 16
+  learning_rate: 0.001
+  batch_size: 64
+  max_epochs: 20
+  early_stopping_patience: 5
+  gradient_clip_val: 0.1
+  precision: "16-mixed"
+
+lgbm:
+  n_estimators: 200
+  learning_rate: 0.05
+  num_leaves: 31
+  random_state: 42
