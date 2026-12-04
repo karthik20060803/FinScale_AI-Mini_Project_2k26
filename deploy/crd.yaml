@@ -1,0 +1,83 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: predictivescalingpolicies.kpredict.io
+spec:
+  group: kpredict.io
+  names:
+    kind: PredictiveScalingPolicy
+    listKind: PredictiveScalingPolicyList
+    plural: predictivescalingpolicies
+    singular: predictivescalingpolicy
+    shortNames:
+      - psp
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: ["spec"]
+          properties:
+            spec:
+              type: object
+              required: ["targetRef", "capacityRpsPerPod"]
+              properties:
+                targetRef:
+                  type: object
+                  required: ["name"]
+                  properties:
+                    kind:
+                      type: string
+                      default: "Deployment"
+                    name:
+                      type: string
+                serviceId:
+                  type: string
+                forecastSource:
+                  type: string
+                dryRun:
+                  type: boolean
+                  default: true
+                capacityRpsPerPod:
+                  type: number
+                  minimum: 0.1
+                margin:
+                  type: number
+                  minimum: 0.0
+                  maximum: 1.0
+                  default: 0.20
+                quantile:
+                  type: string
+                  enum: ["q50", "q90"]
+                  default: "q90"
+                rMin:
+                  type: integer
+                  minimum: 1
+                  default: 1
+                rMax:
+                  type: integer
+                  minimum: 1
+                  default: 20
+                intervalMinutes:
+                  type: integer
+                  minimum: 1
+                  default: 5
+                cooldownSeconds:
+                  type: integer
+                  minimum: 0
+                  default: 300
+                scaleDownHysteresis:
+                  type: integer
+                  minimum: 1
+                  default: 2
+                maxScaleDownStep:
+                  type: integer
+                  minimum: 1
+                  default: 2
+                maxForecastAgeSeconds:
+                  type: integer
+                  minimum: 30
+                  default: 900

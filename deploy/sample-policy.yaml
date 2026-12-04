@@ -1,0 +1,22 @@
+apiVersion: kpredict.io/v1alpha1
+kind: PredictiveScalingPolicy
+metadata:
+  name: demo-app-policy
+  namespace: default
+spec:
+  targetRef:
+    kind: Deployment
+    name: demo-app
+  serviceId: 8229cf0afddf060bda27eb32d12db2635d74725140a5e920137a05e695008735
+  forecastSource: data/processed/forecasts.parquet
+  dryRun: true
+  capacityRpsPerPod: 70.0
+  margin: 0.20
+  quantile: q90
+  rMin: 1
+  rMax: 100
+  intervalMinutes: 5
+  cooldownSeconds: 300
+  scaleDownHysteresis: 2
+  maxScaleDownStep: 2
+  maxForecastAgeSeconds: 900
